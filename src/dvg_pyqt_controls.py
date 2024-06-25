@@ -6,59 +6,37 @@ in many of my projects.
 __author__ = "Dennis van Gils"
 __authoremail__ = "vangils.dennis@gmail.com"
 __url__ = "https://github.com/Dennis-van-Gils/python-dvg-pyqt-controls"
-__date__ = "20-03-2023"
-__version__ = "1.4.0"
+__date__ = "25-06-2024"
+__version__ = "1.5.0"
 
-import os
-import sys
+"""IMPORTANT DEVELOPER NOTE:
 
-# Mechanism to support both PyQt and PySide
-# -----------------------------------------
+The following code:
 
-PYQT5 = "PyQt5"
-PYQT6 = "PyQt6"
-PYSIDE2 = "PySide2"
-PYSIDE6 = "PySide6"
-QT_LIB_ORDER = [PYQT5, PYSIDE2, PYSIDE6, PYQT6]
-QT_LIB = None
+.. code-block:: python
 
-if QT_LIB is None:
-    for lib in QT_LIB_ORDER:
-        if lib in sys.modules:
-            QT_LIB = lib
-            break
+    button = QtWid.QPushButton(checkable=True, enabled=False, **kwargs)
+    button.setStyleSheet(SS_LED_INDICATOR)
 
-if QT_LIB is None:
-    for lib in QT_LIB_ORDER:
-        try:
-            __import__(lib)
-            QT_LIB = lib
-            break
-        except ImportError:
-            pass
+works as intended and will respect the colors as given by the stylesheet. I.e.,
+the button gets colored green or red depending on its state.
 
-if QT_LIB is None:
-    this_file = __file__.split(os.sep)[-1]
-    raise ImportError(
-        f"{this_file} requires PyQt5, PyQt6, PySide2 or PySide6; "
-        "none of these packages could be imported."
-    )
+This code should be equivalent:
 
-# fmt: off
-# pylint: disable=import-error, no-name-in-module
-if QT_LIB == PYQT5:
-    from PyQt5 import QtCore, QtGui, QtWidgets as QtWid    # type: ignore
-elif QT_LIB == PYQT6:
-    from PyQt6 import QtCore, QtGui, QtWidgets as QtWid    # type: ignore
-elif QT_LIB == PYSIDE2:
-    from PySide2 import QtCore, QtGui, QtWidgets as QtWid  # type: ignore
-elif QT_LIB == PYSIDE6:
-    from PySide6 import QtCore, QtGui, QtWidgets as QtWid  # type: ignore
-# pylint: enable=import-error, no-name-in-module
-# fmt: on
+.. code-block:: python
 
-# \end[Mechanism to support both PyQt and PySide]
-# -----------------------------------------------
+    button = QtWid.QPushButton(**kwargs)
+    button.setCheckable(True)
+    button.setEnabled(False)
+    button.setStyleSheet(SS_LED_INDICATOR)
+
+but it's not. The colors from the stylesheet are not respected anymore!
+"""
+
+from typing import Union
+
+import qtpy
+from qtpy import QtCore, QtGui, QtWidgets as QtWid
 
 # fmt: off
 # Legacy v1.0
@@ -202,7 +180,7 @@ SS_GROUP = (
         "border-radius: 5px;"
         "font: bold;"
         "padding: 8 0 0 0px;"
-        "margin-top: " + ("2ex" if QT_LIB in (PYQT5, PYSIDE2) else "1.2ex") + ";}"
+        "margin-top: " + ("2ex" if qtpy.API in ("pyqt5", "pyside2") else "1.2ex") + ";}"
     "QGroupBox:title {"
         "subcontrol-origin: margin;"
         "subcontrol-position: top left;"
@@ -313,7 +291,7 @@ SS_TINY_ERROR_LED = (
 
 def e8(
     N: int,
-    font: QtGui.QFont = None,
+    font: Union[QtGui.QFont, None] = None,
     extra_padding: int = 14,
 ) -> int:
     """Return the pixel width that is necessary to fit `N` number of '8's in the

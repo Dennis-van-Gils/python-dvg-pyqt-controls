@@ -1,75 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""Demo"""
 
-import os
 import sys
 from typing import List
 
-# Mechanism to support both PyQt and PySide
-# -----------------------------------------
-
-PYQT5 = "PyQt5"
-PYQT6 = "PyQt6"
-PYSIDE2 = "PySide2"
-PYSIDE6 = "PySide6"
-QT_LIB_ORDER = [PYQT5, PYSIDE2, PYSIDE6, PYQT6]
-QT_LIB = None
-
-# Parse optional cli argument to enfore a QT_LIB
-# cli example: python benchmark.py pyside6
-if len(sys.argv) > 1:
-    arg1 = str(sys.argv[1]).upper()
-    for i, lib in enumerate(QT_LIB_ORDER):
-        if arg1 == lib.upper():
-            QT_LIB = lib
-            break
-
-if QT_LIB is None:
-    for lib in QT_LIB_ORDER:
-        if lib in sys.modules:
-            QT_LIB = lib
-            break
-
-if QT_LIB is None:
-    for lib in QT_LIB_ORDER:
-        try:
-            __import__(lib)
-            QT_LIB = lib
-            break
-        except ImportError:
-            pass
-
-if QT_LIB is None:
-    this_file = __file__.split(os.sep)[-1]
-    raise ImportError(
-        f"{this_file} requires PyQt5, PyQt6, PySide2 or PySide6; "
-        "none of these packages could be imported."
-    )
-
-# fmt: off
-# pylint: disable=import-error, no-name-in-module
-if QT_LIB == PYQT5:
-    from PyQt5 import QtCore, QtGui, QtWidgets as QtWid    # type: ignore
-elif QT_LIB == PYQT6:
-    from PyQt6 import QtCore, QtGui, QtWidgets as QtWid    # type: ignore
-elif QT_LIB == PYSIDE2:
-    from PySide2 import QtCore, QtGui, QtWidgets as QtWid  # type: ignore
-elif QT_LIB == PYSIDE6:
-    from PySide6 import QtCore, QtGui, QtWidgets as QtWid  # type: ignore
-# pylint: enable=import-error, no-name-in-module
-# fmt: on
-
-# pylint: disable=c-extension-no-member
-QT_VERSION = (
-    QtCore.QT_VERSION_STR if QT_LIB in (PYQT5, PYQT6) else QtCore.__version__
-)
-print(f"{QT_LIB:9s} {QT_VERSION}")
-# pylint: enable=c-extension-no-member
-
-# \end[Mechanism to support both PyQt and PySide]
-# -----------------------------------------------
+import qtpy
+from qtpy import QtCore, QtGui, QtWidgets as QtWid
 
 import dvg_pyqt_controls as c
+
+print(
+    f"{qtpy.API_NAME:9s} "
+    f"{qtpy.QT_VERSION}"  # pyright: ignore[reportPrivateImportUsage]
+)
 
 # ------------------------------------------------------------------------------
 #   MainWindow
@@ -80,8 +24,8 @@ class MainWindow(QtWid.QWidget):
     def __init__(self, parent=None, **kwargs):
         super().__init__(parent, **kwargs)
 
-        self.setGeometry(350, 50, 800, 660)
         self.setWindowTitle("Demo: dvg_pyqt_controls")
+        self.setGeometry(350, 50, 800, 660)
         self.setStyleSheet(c.SS_GROUP)
 
         # Adjust font size while keeping default font family
@@ -264,9 +208,8 @@ class MainWindow(QtWid.QWidget):
         hbox_3.addWidget(grpb)
 
         # SS_TITLE
-        qlbl = QtWid.QLabel(
-            "QLabel using SS_TITLE", font=QtGui.QFont("Verdana", 12)
-        )
+        qlbl = QtWid.QLabel("QLabel using SS_TITLE")
+        qlbl.setFont(QtGui.QFont("Verdana", 12))
         qlbl.setStyleSheet(c.SS_TITLE)
 
         # PyQt defaults
@@ -306,10 +249,11 @@ class MainWindow(QtWid.QWidget):
 # ------------------------------------------------------------------------------
 
 if __name__ == "__main__":
+    if qtpy.PYQT6 or qtpy.PYSIDE6:
+        sys.argv += ["-platform", "windows:darkmode=0"]
     app = QtWid.QApplication(sys.argv)
+
     window = MainWindow()
     window.show()
-    if QT_LIB in (PYQT5, PYSIDE2):
-        sys.exit(app.exec_())
-    else:
-        sys.exit(app.exec())
+
+    sys.exit(app.exec())

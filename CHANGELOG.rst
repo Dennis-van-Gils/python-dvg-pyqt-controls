@@ -1,6 +1,10 @@
 Changelog
 =========
 
+1.5.0 (2024-06-25)
+------------------
+* Using ``qtpy`` library instead of my own Qt5/6 mechanism
+
 1.4.0 (2023-03-20)
 ------------------
 * Adjusted the `SS_GROUPBOX` stylesheet: Groupbox title is now vertically
