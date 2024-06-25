@@ -8,6 +8,7 @@ __authoremail__ = "vangils.dennis@gmail.com"
 __url__ = "https://github.com/Dennis-van-Gils/python-dvg-pyqt-controls"
 __date__ = "25-06-2024"
 __version__ = "1.5.0"
+# pylint: disable=wrong-import-position
 
 """IMPORTANT DEVELOPER NOTE:
 
@@ -31,6 +32,11 @@ This code should be equivalent:
     button.setStyleSheet(SS_LED_INDICATOR)
 
 but it's not. The colors from the stylesheet are not respected anymore!
+
+Follow-up:
+    Okay. It's getting weird now. Apparently, it's an intermittent problem
+    between different Qt API's. After toggling the button on and off, the color
+    /is/ respected. It's the initial display state that is incorrect.
 """
 
 from typing import Union

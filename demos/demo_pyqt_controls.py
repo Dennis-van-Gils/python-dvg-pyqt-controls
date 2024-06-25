@@ -3,7 +3,7 @@
 """Demo"""
 
 import sys
-from typing import List
+from typing import List, Callable
 
 import qtpy
 from qtpy import QtCore, QtGui, QtWidgets as QtWid
@@ -33,26 +33,17 @@ class MainWindow(QtWid.QWidget):
         self.setFont(self.main_font)  # Keep
         QtGui.QGuiApplication.setFont(self.main_font)  # Keep
 
-        def add2grid(
-            grid: QtWid.QGridLayout,
-            labels: List[QtWid.QWidget],
-            controls: List[QtWid.QWidget],
-        ):
-            for idx, control in enumerate(controls):
-                row_idx = grid.rowCount()
-                grid.addWidget(labels[idx], row_idx, 0)
-                grid.addWidget(control, row_idx, 1)
-
-        def add2box(
-            hbox,
-            create_control_fun,
+        def build_group(
+            create_control_fun: Callable[[], QtWid.QPushButton],
             N: int = 8,
-            unchecked_text: str = "Off",
-            checked_text: str = "On",
+            off_text: str = "Off",
+            on_text: str = "On",
             **kwargs,
-        ):
-            controls = list()
-            labels = list()
+        ) -> QtWid.QGroupBox:
+
+            buttons: List[QtWid.QPushButton] = []
+            labels: List[QtWid.QLabel] = []
+
             for k in range(N):
                 if k < 2:
                     checked = False
@@ -67,92 +58,107 @@ class MainWindow(QtWid.QWidget):
                     checked = True
                     enabled = True
 
-                control_text = checked_text if checked else unchecked_text
+                button_text = on_text if checked else off_text
                 label_text = "Enabled & " if enabled else "Disabled & "
                 label_text += "True" if checked else "False"
 
-                control = create_control_fun(
-                    checked=checked, text=control_text, **kwargs
-                )
-                control.setEnabled(enabled)
-                controls.append(control)
+                p = {"text": button_text, "checked": checked}
+                p = {**p, **kwargs}
+                button = create_control_fun(**p)
+                button.setEnabled(enabled)
+
+                buttons.append(button)
                 labels.append(QtWid.QLabel(text=label_text))
 
+            # Make the text of the buttons change on click
             if N == 8:
-                controls[4].clicked.connect(
-                    lambda state: controls[4].setText(
-                        checked_text if state else unchecked_text
+                for idx in range(4, 8):
+                    buttons[idx].clicked.connect(
+                        lambda state, button=buttons[idx]: button.setText(
+                            on_text if state else off_text
+                        )
                     )
-                )
-                controls[5].clicked.connect(
-                    lambda state: controls[5].setText(
-                        checked_text if state else unchecked_text
-                    )
-                )
-                controls[6].clicked.connect(
-                    lambda state: controls[6].setText(
-                        checked_text if state else unchecked_text
-                    )
-                )
-                controls[7].clicked.connect(
-                    lambda state: controls[7].setText(
-                        checked_text if state else unchecked_text
-                    )
-                )
 
+            # Put the buttons and labels in a grid
             grid = QtWid.QGridLayout()
-            add2grid(grid, labels, controls)
             grid.setAlignment(QtCore.Qt.AlignmentFlag.AlignTop)
+
+            for idx, button in enumerate(buttons):
+                row_idx = grid.rowCount()
+                grid.addWidget(labels[idx], row_idx, 0)
+                grid.addWidget(button, row_idx, 1)
 
             if create_control_fun.__name__ == "create_Relay_button":
                 grid.setVerticalSpacing(0)
 
+            # Put the grid in a group box
             descr = create_control_fun.__name__
             descr = descr.replace("create_", "")
             descr = descr.replace("_", " ")
             grpb = QtWid.QGroupBox(descr)
             grpb.setLayout(grid)
 
-            hbox.addWidget(
-                grpb
-            )  # , stretch=0, alignment=QtCore.Qt.AlignmentFlag.AlignTop)
-            return (controls, labels)
+            return grpb
 
         # ----------------------------------------------------------------------
         #   LEDs
         # ----------------------------------------------------------------------
 
+        p = {
+            "stretch": 0,
+            "alignment": QtCore.Qt.AlignmentFlag.AlignTop,
+        }
+
         hbox_1 = QtWid.QHBoxLayout()
-        add2box(hbox_1, c.create_LED_indicator, 4, "0", "1")
-        add2box(hbox_1, c.create_LED_indicator_rect, 4)
-        add2box(hbox_1, c.create_error_LED, 4, "0", "1")
-        add2box(hbox_1, c.create_tiny_LED, 4, "", "")
-        add2box(hbox_1, c.create_tiny_error_LED, 4, "", "")
+        hbox_1.addWidget(build_group(c.create_LED_indicator, 4, "0", "1"), **p)
+        hbox_1.addWidget(build_group(c.create_LED_indicator_rect, 4), **p)
+        hbox_1.addWidget(build_group(c.create_error_LED, 4, "0", "1"), **p)
+        hbox_1.addWidget(build_group(c.create_tiny_LED, 4, "", ""), **p)
+        hbox_1.addWidget(build_group(c.create_tiny_error_LED, 4, "", ""), **p)
 
         # ----------------------------------------------------------------------
         #   Buttons
         # ----------------------------------------------------------------------
 
         hbox_2 = QtWid.QHBoxLayout()
-        add2box(hbox_2, c.create_Relay_button, 8, "0", "1")
-        add2box(
-            hbox_2, c.create_Toggle_button, 8, "False", "True", minimumWidth=80
+        hbox_2.addWidget(
+            build_group(
+                c.create_Relay_button,
+                8,
+                "0",
+                "1",
+            ),
+            **p,
         )
-        add2box(
-            hbox_2,
-            c.create_Toggle_button_2,
-            8,
-            "Off Okay",
-            "!! ON !!",
-            minimumWidth=80,
+        hbox_2.addWidget(
+            build_group(
+                c.create_Toggle_button,
+                8,
+                "False",
+                "True",
+                minimumWidth=80,
+            ),
+            **p,
         )
-        add2box(
-            hbox_2,
-            c.create_Toggle_button_3,
-            8,
-            "!! OFF !!",
-            "On Okay",
-            minimumWidth=80,
+        hbox_2.addWidget(
+            build_group(
+                c.create_Toggle_button_2,
+                8,
+                "Off Okay",
+                "!! ON !!",
+                minimumWidth=80,
+            ),
+            **p,
+        )
+        hbox_2.addWidget(
+            build_group(
+                c.create_Toggle_button_3,
+                8,
+                "!! OFF !!",
+                "On Okay",
+                minimumWidth=80,
+            ),
+            **p,
         )
 
         # ----------------------------------------------------------------------
@@ -168,7 +174,7 @@ class MainWindow(QtWid.QWidget):
         qpte_2 = QtWid.QPlainTextEdit("Read-only")
         qlin_2.setReadOnly(True)
         qpte_2.setReadOnly(True)
-        for control in [qlin_1, qlin_2, qpte_1, qpte_2]:
+        for control in (qlin_1, qlin_2, qpte_1, qpte_2):
             control.setStyleSheet(c.SS_TEXTBOX_READ_ONLY)
 
         grid = QtWid.QGridLayout()
@@ -192,7 +198,7 @@ class MainWindow(QtWid.QWidget):
         # qlin_2.setEnabled(False)
         qpte_2.setReadOnly(True)
         # qpte_2.setEnabled(False)
-        for control in [qlin_1, qlin_2, qpte_1, qpte_2]:
+        for control in (qlin_1, qlin_2, qpte_1, qpte_2):
             control.setStyleSheet(c.SS_TEXTBOX_ERRORS)
 
         grid = QtWid.QGridLayout()
@@ -251,6 +257,7 @@ class MainWindow(QtWid.QWidget):
 if __name__ == "__main__":
     if qtpy.PYQT6 or qtpy.PYSIDE6:
         sys.argv += ["-platform", "windows:darkmode=0"]
+
     app = QtWid.QApplication(sys.argv)
 
     window = MainWindow()
